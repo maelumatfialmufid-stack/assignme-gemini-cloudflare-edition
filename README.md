@@ -94,29 +94,24 @@ For advanced font processing capabilities:
 
 3. The FontForge backend will be available at `http://localhost:5000`
 
-#### Gemini assignment API (Cloudflare Pages)
+#### Gemini assignment API (Cloudflare Worker)
 
-The assignment upload button now calls the Pages Function at `/api/process-file`. The Gemini key is read only by that server-side function; it is not placed in browser JavaScript, HTML, or local storage.
+The upload button sends files to `/api/process-file`. The Worker in `worker/index.js` handles the API call and serves the static site through Cloudflare Static Assets. The Gemini key is read only from the Worker's encrypted Secret binding; it is never sent to browser JavaScript.
 
-**For the live Cloudflare Pages project:**
+**Deploy this repository as a Cloudflare Worker:**
 
-1. Open Cloudflare Dashboard → **Workers & Pages** → your `assignme` Pages project.
-2. Open **Settings → Variables and Secrets → Add**.
-3. Add `GEMINI_API_KEY`, paste your key from [Google AI Studio](https://aistudio.google.com/apikey), and select **Encrypt** so it is stored as a Secret.
-4. Optionally add `GEMINI_MODEL` as a normal text variable. The default is `gemini-3.8-flash`.
-5. Save the settings, then redeploy the Pages project so the Function receives the new secret.
+1. Keep `wrangler.jsonc` at the repository root and use the Worker name `assignme-gemini-cloudflare-edition`.
+2. In Cloudflare Dashboard, open **Workers & Pages → assignme-gemini-cloudflare-edition → Settings → Build** and connect this GitHub repository if it is not already connected.
+3. Set the production branch to `main`, leave the Build command empty, and use `npx wrangler deploy` as the Deploy command.
+4. Under **Settings → Variables and Secrets**, choose **Production**, add a Secret named `GEMINI_API_KEY`, and paste your Gemini API key. Save and deploy.
+5. If you use Preview builds, add the same Secret separately under **Preview**; Preview secrets and Production secrets are separate.
+6. Test `https://assignme-gemini-cloudflare-edition.maelumatfialmufid.workers.dev/api/health`. A configured production environment returns `status: "ready"`.
 
-**For local testing:**
+The Worker accepts PDF, JPG, PNG, WEBP, HEIC, and HEIF files up to 15 MB. For local development, copy `.dev.vars.example` to `.dev.vars`, add your own key, then run `npm run dev`. Never commit `.dev.vars` or a real API key.
 
-1. Install Node.js, then run `npx wrangler pages dev .` from the project root.
-2. Copy `.dev.vars.example` to `.dev.vars` and paste your own key into `GEMINI_API_KEY`.
-3. Keep `.dev.vars` private. It is ignored by Git and must never be committed.
+Because `/api/process-file` is publicly reachable, configure Cloudflare rate limiting before sharing the site broadly to reduce unwanted use of your Gemini quota.
 
-The Function currently accepts PDF, JPG, PNG, WEBP, HEIC, and HEIF files up to 15 MB. A plain static web server such as `python -m http.server` does not execute Pages Functions; use Wrangler locally or deploy to Cloudflare Pages.
-
-Because the Pages URL is public, add Cloudflare rate limiting or access protection to `/api/process-file` before sharing the site widely; otherwise other visitors could use your Gemini quota through the endpoint.
-
-**Important:** The old `q&a gemini/main.py` service is retained for reference but is not used by the new Cloudflare Pages upload route.
+The older `q&a gemini/main.py` backend is retained for reference only and is not used by this Worker upload route.
 
 ## 📚 Usage
 
@@ -252,12 +247,12 @@ function processHandwritingFont(samples) {
 
 ### Gemini assignment API
 ```javascript
-// The browser sends the file to the same-origin Pages Function.
-// GEMINI_API_KEY stays on the server in Cloudflare's encrypted Secrets.
+// The browser sends the file to the same-origin Cloudflare Worker.
+// GEMINI_API_KEY stays in the Worker's encrypted Secret binding.
 const geminiUrl = "/api/process-file";
 ```
 
-> Do not add your Gemini key to `index.html`, `js/*.js`, GitHub, or browser storage. Configure it as an encrypted Cloudflare Pages Secret instead.
+> Do not add your Gemini key to `index.html`, `js/*.js`, GitHub, or browser storage. Configure it as an encrypted Cloudflare Worker Secret instead.
 
 ## 🐳 Docker Deployment
 

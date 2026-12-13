@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "assignme-gemini-cloudflare-edition",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
