@@ -1,0 +1,14 @@
+# Keep server-side code and project metadata out of public static assets.
+worker/
+functions/
+.dev.vars*
+.wrangler/
+.git/
+.gitignore
+.assetsignore
+wrangler.jsonc
+package.json
+README.md
+LICENSE
+q&a gemini/
+fontforge_backend/
